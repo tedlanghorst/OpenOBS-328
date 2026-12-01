@@ -21,6 +21,7 @@ void receiveGuiSettings() {
   //tell the GUI which sensor is installed so it shows the matching settings panel.
   snprintf(messageBuffer, MAX_CHAR, "SENSOR,%s", sensors.optical.name());
   serialSend(messageBuffer);
+  sensors.optical.setStatus(STATUS_WAITING);
   //wait indefinitely while user picks settings and clicks 'send' button.
   while (true) {
     delay(100);

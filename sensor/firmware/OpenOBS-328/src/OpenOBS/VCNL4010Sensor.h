@@ -24,7 +24,7 @@ public:
     void printHeaders(Print& out) override;
     void printData(Print& out) override;
 
-private:
+protected:
     struct Settings {
         vcnl4010_freq backscatterRate = VCNL4010_250;
         uint8_t backscatterCurrent = 5;  // units of 10 mA

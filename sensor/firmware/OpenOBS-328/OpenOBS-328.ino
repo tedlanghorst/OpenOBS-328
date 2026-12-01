@@ -74,6 +74,7 @@ void setup() {
   getDataLoggerSettings();
   checkModuleStartup();
   getSensorSettings();
+  showStartupStatus();
 
   if (delayedStart_seconds > 0) {
     sensorSleep(RTC.now().unixtime(), delayedStart_seconds);
@@ -178,6 +179,7 @@ void checkModuleStartup(){
   //RTC errors likely are fatal though. Will it even wake if RTC fails?
   if (!(startup.b == 0b00001111)) {
     Serial.println(F("$Startup failed*66"));
+    sensors.optical.setStatus(STATUS_ERROR);
 
     if (sleepDuration_seconds>5){
       sensorSleep(RTC.now().unixtime(), sleepDuration_seconds);
@@ -187,6 +189,17 @@ void checkModuleStartup(){
   }
 }
 
+
+//Confirm a good start on the sensor head's indicator, if it has one.
+//Only shown after a GUI connection or a firmware upload. Deployment wake-ups
+//skip it to save power. The indicator is always off before measuring.
+void showStartupStatus(){
+  if (newFirmware || guiConnected){
+    sensors.optical.setStatus(STATUS_OK);
+    delay(500);
+  }
+  sensors.optical.setStatus(STATUS_OFF);
+}
 
 void getSensorSettings(){
   //New settings (firmware defaults or values sent by the GUI) are stored for

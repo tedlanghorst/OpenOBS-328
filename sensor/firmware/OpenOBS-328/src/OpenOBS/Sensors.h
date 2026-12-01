@@ -10,6 +10,9 @@
 #if OPTICAL_SENSOR == OPTICAL_VCNL4010
   #include "VCNL4010Sensor.h"
   typedef VCNL4010Sensor SelectedOpticalSensor;
+#elif OPTICAL_SENSOR == OPTICAL_VCNL4020
+  #include "VCNL4020Sensor.h"
+  typedef VCNL4020Sensor SelectedOpticalSensor;
 #elif OPTICAL_SENSOR == OPTICAL_AS7265X
   #include "AS7265XSensor.h"
   typedef AS7265XSensor SelectedOpticalSensor;

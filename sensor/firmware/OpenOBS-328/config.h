@@ -10,6 +10,7 @@
 // (see src/OpenOBS/OpticalSensor.h for the steps).
 #define OPTICAL_VCNL4010 1  // single-band IR backscatter + ambient light
 #define OPTICAL_AS7265X  2  // 18-band spectral triad
+#define OPTICAL_VCNL4020 3  // same measurements as VCNL4010, plus an RGB status LED
 
 // Which optical sensor is on the sensor head.
 #ifndef OPTICAL_SENSOR

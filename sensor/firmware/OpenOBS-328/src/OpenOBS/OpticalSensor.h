@@ -10,7 +10,8 @@
  *
  * To add a new optical sensor:
  *   1. Write a class that inherits from OpticalSensor (see VCNL4010Sensor
- *      and AS7265XSensor for examples).
+ *      and AS7265XSensor for examples, and VCNL4020Sensor for one that
+ *      extends an existing sensor).
  *   2. Add an ID for it in config.h and a matching branch in Sensors.h.
  *   3. Add a settings panel with the same name() to the Python GUI
  *      (src/sensors/ in OpenOBS-PyGUI).
@@ -18,6 +19,14 @@
  * Only one optical sensor is compiled in at a time (chosen in config.h).
  * Nothing in this interface prevents holding several of them later.
  */
+// Logger states a sensor head can show, if it has an indicator.
+enum SensorStatus : uint8_t {
+    STATUS_OFF,      // indicator off. Always set before measuring.
+    STATUS_WAITING,  // connected to the GUI, waiting for settings
+    STATUS_OK,       // startup checks passed
+    STATUS_ERROR     // a startup check failed
+};
+
 class OpticalSensor {
 public:
     // Name sent to the GUI as "SENSOR,<name>". Must match a GUI sensor panel.
@@ -47,6 +56,11 @@ public:
     // with no leading or trailing comma. Works for Serial and SD files.
     virtual void printHeaders(Print& out) = 0;
     virtual void printData(Print& out) = 0;
+
+    // Show a logger state on the sensor head (for example an RGB LED).
+    // Optional: heads with no indicator inherit this and do nothing.
+    // It can be called before begin().
+    virtual void setStatus(SensorStatus status) { (void)status; }
 };
 
 #endif // OPTICAL_SENSOR_H
