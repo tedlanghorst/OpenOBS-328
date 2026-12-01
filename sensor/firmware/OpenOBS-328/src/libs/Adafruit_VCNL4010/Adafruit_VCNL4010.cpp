@@ -137,6 +137,7 @@ void Adafruit_VCNL4010::setAmbientContinuous(bool enable){
 /*!
     @brief  Get proximity measurement
     @return Raw 16-bit reading value, will vary with LED current, unit-less!
+            VCNL4010_READ_FAILED (0xFFFF) if the sensor does not respond.
 */
 /**************************************************************************/
 
@@ -146,21 +147,23 @@ uint16_t Adafruit_VCNL4010::readProximity(void) {
   write8(VCNL4010_INTSTAT, i);
 
   write8(VCNL4010_COMMAND, VCNL4010_MEASUREPROXIMITY);
-  while (1) {
-    // Serial.println(read8(VCNL4010_INTSTAT), HEX);
+  // Poll for the ready bit, but give up after VCNL4010_READ_TIMEOUT_MS so an
+  // unresponsive sensor cannot hang the logger.
+  for (uint16_t waited = 0; waited < VCNL4010_READ_TIMEOUT_MS; waited++) {
     uint8_t result = read8(VCNL4010_COMMAND);
-    // Serial.print("Ready = 0x"); Serial.println(result, HEX);
     if (result & VCNL4010_PROXIMITYREADY) {
       return read16(VCNL4010_PROXIMITYDATA);
     }
     delay(1);
   }
+  return VCNL4010_READ_FAILED;
 }
 
 /**************************************************************************/
 /*!
     @brief  Get ambient light measurement
     @return Raw 16-bit reading value, unit-less!
+            VCNL4010_READ_FAILED (0xFFFF) if the sensor does not respond.
 */
 /**************************************************************************/
 
@@ -170,15 +173,16 @@ uint16_t Adafruit_VCNL4010::readAmbient(void) {
   write8(VCNL4010_INTSTAT, i);
 
   write8(VCNL4010_COMMAND, VCNL4010_MEASUREAMBIENT);
-  while (1) {
-    // Serial.println(read8(VCNL4010_INTSTAT), HEX);
+  // Poll for the ready bit, but give up after VCNL4010_READ_TIMEOUT_MS so an
+  // unresponsive sensor cannot hang the logger.
+  for (uint16_t waited = 0; waited < VCNL4010_READ_TIMEOUT_MS; waited++) {
     uint8_t result = read8(VCNL4010_COMMAND);
-    // Serial.print("Ready = 0x"); Serial.println(result, HEX);
     if (result & VCNL4010_AMBIENTREADY) {
       return read16(VCNL4010_AMBIENTDATA);
     }
     delay(1);
   }
+  return VCNL4010_READ_FAILED;
 }
 
 /**************************************************************************/

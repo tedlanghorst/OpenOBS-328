@@ -11,7 +11,10 @@ struct SensorSettings {
     vcnl4010_freq backscatterRate = VCNL4010_250;
     uint8_t backscatterCurrent = 5;
     uint8_t ambientAveraging = 1;
-    bool ambientContinuous = true;
+    // Keep continuous conversion off (the VCNL4010 default). With it on, alternating
+    // ambient and backscatter reads hang the sensor after about 8 samples.
+    // Cost: an ambient reading takes 100 ms, so ambient + backscatter runs near 8 Hz.
+    bool ambientContinuous = false;
     uint8_t measFlags = 0b00001111;
 };
 

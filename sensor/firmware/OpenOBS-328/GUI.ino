@@ -18,7 +18,7 @@ bool checkGuiConnection() {
 }
 
 void receiveGuiSettings() {
-  serialSend("READY");
+  serialSend("SENSOR,VCNL4010"); //tells the GUI which settings panel to show
   //wait indefinitely while user picks settings and clicks 'send' button.
   while (true) {
     delay(100);
@@ -26,9 +26,13 @@ void receiveGuiSettings() {
       //if we receive a message, start parsing the inividual words
       //hardcoded order of settings string.
       char *tmpbuf;
+      //checksum already verified. Cut it off so it is never parsed as a word.
+      tmpbuf = strchr(messageBuffer, '*');
+      if (tmpbuf != NULL) *tmpbuf = '\0';
+
       tmpbuf = strtok(messageBuffer, ",");
       if (strcmp(tmpbuf, "$SET") != 0) break; //somehow received another message.
-      
+
       tmpbuf = strtok(NULL, ",");
       currentTime = atol(tmpbuf);
       RTC.adjust(DateTime(currentTime)); //set RTC
@@ -40,13 +44,13 @@ void receiveGuiSettings() {
       tmpbuf = strtok(NULL, ",");
       delayedStart_seconds = atol(tmpbuf);
       
+      //sensor words: measFlags,iredCurrent. Applied in getSensorSettings().
+      //A missing word keeps its default.
       tmpbuf = strtok(NULL, ",");
-      measFlags = atol(tmpbuf);
-//      sensors.setMeasurementFlags(measFlags);
-      
-      tmpbuf = strtok(NULL, "*");
-      iredCurrent = atol(tmpbuf);
-//      sensors.setBackscatterCurrent(iredCurrent/10);
+      if (tmpbuf != NULL) measFlags = atol(tmpbuf);
+
+      tmpbuf = strtok(NULL, ",");
+      if (tmpbuf != NULL) iredCurrent = atol(tmpbuf);
       
       serialSend("SET,SUCCESS");
       break;

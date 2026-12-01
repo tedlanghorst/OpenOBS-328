@@ -54,6 +54,12 @@ typedef enum {
 } vcnl4010_freq;
 
 /** Values for command register */
+// OpenOBS modification: readProximity() and readAmbient() stop polling after
+// this many 1 ms waits and return VCNL4010_READ_FAILED. An ambient reading in
+// single mode takes 100 ms, so the limit must stay well above that.
+#define VCNL4010_READ_TIMEOUT_MS 250 ///< Max polls for a ready bit
+#define VCNL4010_READ_FAILED 0xFFFF  ///< Returned when a read times out
+
 #define VCNL4010_MEASUREPROXIMITY                                              \
   0x08 ///< Start a single on-demand proximity measurement
 #define VCNL4010_MEASUREAMBIENT                                                \
