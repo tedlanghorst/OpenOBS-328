@@ -19,11 +19,29 @@ void sensorSleep(long last_wake_time, long sleep_seconds) {
 }
 
 
-void writeToSD(char dataStr[]) {
-  if (~fileIsOpen){
+//Column names for one data row. Used for the SD file header and the GUI.
+void printHeaderRow(Print& out) {
+  out.print(F("time,millis,"));
+  sensors.printHeaders(out);
+  out.println(F(",battery"));
+}
+
+//One data row, in the same order as printHeaderRow().
+void printDataRow(Print& out) {
+  out.print(data.timeSeconds);
+  out.print(',');
+  out.print(data.timeMillis);
+  out.print(',');
+  sensors.printData(out);
+  out.print(',');
+  out.println(data.batteryVoltage);
+}
+
+void writeToSD() {
+  if (!fileIsOpen){
     fileIsOpen = file.open(filename, O_WRITE | O_APPEND);
   }
-  file.println(dataStr);
+  printDataRow(file);
   file.sync();
 }
 
@@ -43,7 +61,7 @@ void updateFilename() {
     file.print("OpenOBS SN:");
     file.println(serialNumber);
     file.println();
-    file.println((__FlashStringHelper*)dataColumnLabels);
+    printHeaderRow(file);
   } 
   sprintf(messageBuffer, "FILE,OPEN,%s\0", filename);
   serialSend(messageBuffer);

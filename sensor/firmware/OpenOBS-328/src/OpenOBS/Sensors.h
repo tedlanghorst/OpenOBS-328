@@ -2,44 +2,60 @@
 #define SENSORS_H
 
 #include <Arduino.h>
-#include <EEPROM.h>
-#include "../libs/Adafruit_VCNL4010/Adafruit_VCNL4010.h"
-#include "../libs/MS5803/MS5803.h" 
+#include "../../config.h"
+#include "OpticalSensor.h"
+#include "../libs/MS5803/MS5803.h"
 
-// Sensor settings structure
-struct SensorSettings {
-    vcnl4010_freq backscatterRate = VCNL4010_250;
-    uint8_t backscatterCurrent = 5;
-    uint8_t ambientAveraging = 1;
-    // Keep continuous conversion off (the VCNL4010 default). With it on, alternating
-    // ambient and backscatter reads hang the sensor after about 8 samples.
-    // Cost: an ambient reading takes 100 ms, so ambient + backscatter runs near 8 Hz.
-    bool ambientContinuous = false;
-    uint8_t measFlags = 0b00001111;
-};
+// Pick the optical sensor class from config.h.
+#if OPTICAL_SENSOR == OPTICAL_VCNL4010
+  #include "VCNL4010Sensor.h"
+  typedef VCNL4010Sensor SelectedOpticalSensor;
+#elif OPTICAL_SENSOR == OPTICAL_AS7265X
+  #include "AS7265XSensor.h"
+  typedef AS7265XSensor SelectedOpticalSensor;
+#else
+  #error "Set OPTICAL_SENSOR in config.h to one of the OPTICAL_* sensor types."
+#endif
 
+// Measurement flag bits, shared by all sensor types and by the GUI.
+#define MEAS_AMBIENT     0b00000001
+#define MEAS_BACKSCATTER 0b00000010
+#define MEAS_PRESSURE    0b00000100
+#define MEAS_WATER_TEMP  0b00001000
+#define MEAS_ALL         0b00001111
 
-// Sensors class
+/* All sensors on the sensor head: one optical sensor (chosen in config.h)
+ * and an optional MS5803 pressure/temperature sensor.
+ *
+ * Data columns: <optical columns>,pressure,water_temp
+ * A disabled or missing pressure reading reports 0, and water temperature
+ * reports -32768.
+ */
 class Sensors {
 public:
-    Sensors(uint16_t eepromAddr, uint8_t ms5803_version); 
-    
-    uint16_t eepromAddress;  // Store the address passed in constructor
-    bool hasPressureSensor;
-    SensorSettings settings;    // Settings struct
-    Adafruit_VCNL4010 vcnl4010; // Proximity sensor
-    MS_5803 ms5803;             // Pressure sensor
+    Sensors(uint16_t eepromAddr);
 
+    SelectedOpticalSensor optical;
+    uint8_t measFlags = MEAS_ALL;
+
+    void begin(bool &optical_init, bool &ms5803_init);
+
+    // Settings live in EEPROM as: measFlags (1 byte), then the optical
+    // sensor's own settings.
     void saveSettings();
-    void loadSettings(); 
-    void setBackscatterRate(vcnl4010_freq rate);
-    void setBackscatterCurrent(uint8_t current);
-    void setAmbientAveraging(uint8_t averaging);
-    void setAmbientContinuous(bool continuous);
-    void setMeasurementFlags(uint8_t flags);
-    void newSettings(vcnl4010_freq bs_rate, uint8_t bs_current, uint8_t amb_averaging, bool amb_continuous);
-    void begin(bool &vcnl_init, bool &ms5803_init); 
-    void getReadings(uint16_t &tuAmbient, uint16_t &tuBackscatter, uint32_t &abs_P, int16_t &water_temp);
+    void loadSettings();
+    void applySettings(); // write stored settings to the chips
+
+    void read();
+    void printHeaders(Print& out);
+    void printData(Print& out);
+
+private:
+    uint16_t eepromAddress;
+    bool hasPressureSensor;
+    MS_5803 ms5803;
+    uint32_t absPressure = 0;
+    int16_t waterTemp = -32768;
 };
-    
+
 #endif // SENSORS_H

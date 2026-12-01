@@ -18,7 +18,9 @@ bool checkGuiConnection() {
 }
 
 void receiveGuiSettings() {
-  serialSend("SENSOR,VCNL4010"); //tells the GUI which settings panel to show
+  //tell the GUI which sensor is installed so it shows the matching settings panel.
+  snprintf(messageBuffer, MAX_CHAR, "SENSOR,%s", sensors.optical.name());
+  serialSend(messageBuffer);
   //wait indefinitely while user picks settings and clicks 'send' button.
   while (true) {
     delay(100);
@@ -44,13 +46,17 @@ void receiveGuiSettings() {
       tmpbuf = strtok(NULL, ",");
       delayedStart_seconds = atol(tmpbuf);
       
-      //sensor words: measFlags,iredCurrent. Applied in getSensorSettings().
+      //measurement flags are shared by all sensor types.
       //A missing word keeps its default.
       tmpbuf = strtok(NULL, ",");
-      if (tmpbuf != NULL) measFlags = atol(tmpbuf);
+      if (tmpbuf != NULL) sensors.measFlags = atol(tmpbuf);
 
-      tmpbuf = strtok(NULL, ",");
-      if (tmpbuf != NULL) iredCurrent = atol(tmpbuf);
+      //any words after that belong to the optical sensor (LED current, gain, ...).
+      //They are stored here and sent to the chip in getSensorSettings().
+      uint8_t wordIndex = 0;
+      while ((tmpbuf = strtok(NULL, ",")) != NULL) {
+        sensors.optical.setParameter(wordIndex++, tmpbuf);
+      }
       
       serialSend("SET,SUCCESS");
       break;

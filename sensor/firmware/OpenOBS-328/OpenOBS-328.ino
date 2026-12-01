@@ -4,17 +4,13 @@
 #include <SdFat.h>    //tested with Version 2.0.7 //uses 908 bytes of memory
 #include "src/libs/DS3231/DS3231.h"
 #include "src/libs/LowPower/LowPower.h"
+#include "config.h"   //sensor type and pressure sensor range are set here
 #include "src/OpenOBS/Sensors.h"
 
-// Likely variables to change
-static const uint8_t MS5803_VERSION = 5;
-
 long sleepDuration_seconds = 0; 
-//
 
 //firmware data
 const DateTime uploadDT = DateTime((__DATE__), (__TIME__)); //saves compile time into progmem
-const char dataColumnLabels[] PROGMEM = "time,millis,ambient_light,backscatter,pressure,water_temp,battery";
 uint16_t serialNumber;
 
 //connected pins
@@ -23,7 +19,7 @@ uint16_t serialNumber;
 
 //EEPROM addresses
 #define SLEEP_ADDR 0            //4 bytes. 0-3
-#define SENSOR_SETTINGS_ADDR 4  //5 bytes. 4-8
+#define SENSOR_SETTINGS_ADDR 4  //measFlags + optical sensor settings. Reserved 4-19.
 #define SN_ADDR 500             //2 bytes. 500-501
 #define UPLOAD_TIME_ADDR 502    //4 bytes. 502-505.
 
@@ -35,21 +31,12 @@ bool guiConnected = false;
 bool newFirmware = false;
 
 //data storage variables
+//Sensor readings are held by the sensors object.
 struct {
   uint32_t timeSeconds;
   uint32_t timeMillis;
-  uint32_t absPressure;
-  uint16_t ambientLight;
-  uint16_t backscatterLight;
-  int16_t waterTemp;
   uint16_t batteryVoltage;
-  
-  void toString(char* externalBuffer) {
-    sprintf(externalBuffer, "%lu,%lu,%u,%u,%lu,%i,%u",
-            timeSeconds, timeMillis, ambientLight, backscatterLight,
-            absPressure, waterTemp, batteryVoltage);
-  }
-} data; //20 bytes
+} data;
 
 //initialization variables
 union {
@@ -76,9 +63,7 @@ SdFile file;
 bool fileIsOpen = false;
 
 //Sensor vars
-Sensors sensors = Sensors(SENSOR_SETTINGS_ADDR, MS5803_VERSION);
-uint8_t measFlags = 0b00001111;
-uint8_t iredCurrent = 50;
+Sensors sensors = Sensors(SENSOR_SETTINGS_ADDR);
 
 void setup() {
   Serial.begin(250000);
@@ -95,8 +80,8 @@ void setup() {
   }
   
   updateFilename();
-  Serial.print("HEADERS,");
-  Serial.println((__FlashStringHelper*)dataColumnLabels);
+  Serial.print(F("HEADERS,"));
+  printHeaderRow(Serial);
 }
 
 
@@ -106,18 +91,11 @@ void loop()
   data.timeSeconds = RTC.now().unixtime();
   data.timeMillis = millis();
   data.batteryVoltage = analogRead(pBatteryDivider);
-  sensors.getReadings(
-    data.ambientLight, 
-    data.backscatterLight, 
-    data.absPressure, 
-    data.waterTemp);
+  sensors.read();
 
-  data.toString(messageBuffer);
-  writeToSD(messageBuffer);
-
-  Serial.print("DATA,");
-  Serial.println(messageBuffer);
-  //serialSend(messageBuffer);
+  writeToSD();
+  Serial.print(F("DATA,"));
+  printDataRow(Serial);
   
   if (sleepDuration_seconds>0) {
     sensorSleep(data.timeSeconds, sleepDuration_seconds);
@@ -211,12 +189,12 @@ void checkModuleStartup(){
 
 
 void getSensorSettings(){
-  //if we have established a connection to the gui,
-  //send a ready message and wait for a settings response.
+  //New settings (firmware defaults or values sent by the GUI) are stored for
+  //later wake-ups. Otherwise this is a wake-up, so use the stored settings.
   if (newFirmware || guiConnected){
-    sensors.setMeasurementFlags(measFlags);
-    sensors.setBackscatterCurrent(iredCurrent/10);
+    sensors.saveSettings();
   } else {
     sensors.loadSettings();
   }
+  sensors.applySettings();
 }
